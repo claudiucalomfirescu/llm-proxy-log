@@ -158,6 +158,11 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(_request_for({"model": ONE, "reasoning": {"enabled": False}}, TWO)["reasoning"], {"effort": "low"})
         self.assertNotIn("reasoning", _request_for({"model": ONE}, TWO))
 
+    def test_R021_the_model_that_really_answered_is_recorded(self):
+        FakeOpenRouter.script = {"openrouter/free": [(200, {"model": TWO, "choices": [{"message": {"content": "hi"}}]})]}
+        _, _, meta = self.call(self.gateway(), model="openrouter/free")
+        self.assertEqual((meta["route"], meta["upstream_model"]), ("primary", TWO))
+
     # ---- money ----
     def test_R022_never_pays_by_default(self):
         for how in ("provider says so", "key info says so"):

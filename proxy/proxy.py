@@ -60,15 +60,17 @@ SKIP_REQUEST = {"host", "authorization", "content-length", "connection", "accept
 SKIP_RESPONSE = {"content-length", "content-encoding", "transfer-encoding", "connection", "date", "server", "set-cookie"}
 
 
-def _redact(text):
-    """Keep secrets out of the log: the real key, and any bearer token that shows up in a body."""
-    if REAL_KEY:
-        text = text.replace(REAL_KEY, "[REDACTED]")
+def _bearer(headers):
+    auth = (headers.get("Authorization") or "").strip()
+    return auth[7:].strip() if auth.lower().startswith("bearer ") else auth
+
+
+def _redact(text, client_key=""):
+    """Keep secrets out of the log: the real key, the client's own key, and any bearer token in a body."""
+    for key in (REAL_KEY, client_key if len(client_key) >= 12 else ""):   # "dummy" is not a secret
+        if key:
+            text = text.replace(key, "[REDACTED]")
     return re.sub(r"(?i)bearer\s+[A-Za-z0-9._~+/=-]{8,}", "Bearer [REDACTED]", text)
-
-
-def _text(raw):
-    return _redact(raw.decode("utf-8", "replace")) if raw else ""
 
 
 def _object(text):
@@ -90,8 +92,7 @@ def identity(headers, req=None):
     key_id  first 8 hex of sha256 of the client's own bearer key (never the key itself)
     """
     out = {col: headers.get(h) for h, col in IDENTITY.items()}
-    auth = headers.get("Authorization") or ""
-    key = auth[7:].strip() if auth.lower().startswith("bearer ") else auth.strip()
+    key = _bearer(headers)
     out["key_id"] = hashlib.sha256(key.encode()).hexdigest()[:8] if key else None
     out["user"] = out["user"] or (f"key:{out['key_id']}" if key else "anonymous")
     out["agent"] = out["agent"] or out["user"]
@@ -106,10 +107,10 @@ def identity(headers, req=None):
     return out
 
 
-def log_call(started, duration_ms, who, method, path, status, req_raw, resp_raw, meta=None):
+def log_call(started, duration_ms, who, method, path, status, req_raw, resp_raw, meta=None, client_key=""):
     """Write one row to `calls` and return its id. Never raises: a logging failure must not touch the reply."""
     try:
-        req_text, resp_text = _text(req_raw), _text(resp_raw)
+        req_text, resp_text = (_redact(raw.decode("utf-8", "replace"), client_key) for raw in (req_raw, resp_raw))
         req, resp = _object(req_text), _object(resp_text)
         usage = resp.get("usage") if isinstance(resp.get("usage"), dict) else {}
         error = resp.get("error") or ({"code": status, "message": resp_text[:500]} if status >= 400 else None)
@@ -161,7 +162,7 @@ class Handler(BaseHTTPRequestHandler):
             reply.read()
         if LOGGING:   # a stream is logged once it has ended, anything else before the client gets it
             log_call(started, int((time.time() - started) * 1000), who, self.command, self.path, reply.status,
-                     body, reply.data, reply.meta)
+                     body, reply.data, reply.meta, _bearer(self.headers))
         if not reply.streaming:
             self._reply(reply)
 

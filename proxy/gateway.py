@@ -94,7 +94,7 @@ class Reply:
 
     Iterate over it once to get the bytes to send. After that (or after read()) `data` holds the whole
     answer as one JSON body, also when it was streamed. `meta` says how the gateway got it:
-    route, upstream_model, attempts, cost_usd.
+    route, upstream_model (the one that really answered), attempts, cost_usd.
     """
 
     def __init__(self, status, headers, data=b"", stream=None):
@@ -478,6 +478,7 @@ class Gateway:
     def _book(self, reply, model, key):
         answer = reply.json()
         usage = answer.get("usage") or {}
+        reply.meta["upstream_model"] = answer.get("model") or model   # openrouter/free names the model it picked
         if not is_free(model):
             cost, estimated = usage.get("cost"), False
             if cost is None and (self.cfg.price_in or self.cfg.price_out):

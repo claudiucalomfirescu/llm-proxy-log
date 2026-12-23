@@ -65,6 +65,10 @@ class Upstream(BaseHTTPRequestHandler):
             self.wfile.flush()
         self.wfile.write(b"data: [DONE]\n\n")
 
+    def do_DELETE(self):
+        Upstream.seen.append(("DELETE", self.path, dict(self.headers.items()), b""))
+        self._send(200, {"deleted": True})
+
     def do_GET(self):
         Upstream.seen.append(("GET", self.path, dict(self.headers.items()), b""))
         if self.path.endswith("/key"):

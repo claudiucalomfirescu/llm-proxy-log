@@ -153,7 +153,7 @@ class ProxyTest(unittest.TestCase):
             proc.wait()
 
     def test_R013_no_secret_reaches_the_log(self):
-        post(self.url + "/chat/completions", chat_body(f"my token is Bearer abcdefghijklmnop and {REAL_KEY}"),
+        post(self.url + "/chat/completions", chat_body(f"my token is Bearer abcdefghijklmnop and {REAL_KEY}, mine client-secret-key-xyz"),
              {"Authorization": "Bearer client-secret-key-xyz"})
         dump = json.dumps(rows(self.db))
         for secret in (REAL_KEY, "abcdefghijklmnop", "client-secret-key-xyz"):
@@ -177,6 +177,12 @@ class ProxyTest(unittest.TestCase):
         finally:
             proc.terminate()
             proc.wait()
+
+    def test_R001_every_method_is_forwarded_and_logged(self):
+        req = urllib.request.Request(self.url + "/files/7", method="DELETE")
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertEqual(r.status, 200)
+        self.assertEqual((Upstream.seen[0][:2], self.last()["method"]), (("DELETE", "/v1/files/7"), "DELETE"))
 
     def test_R001_other_paths_pass_through(self):
         with urllib.request.urlopen(self.url + "/models", timeout=10) as r:
