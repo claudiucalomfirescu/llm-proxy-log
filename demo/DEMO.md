@@ -22,7 +22,6 @@ python3 proxy/view_log.py                 # the same log in the terminal
 export OPENROUTER_API_KEY=sk-or-...
 python3 demo/run.py --live                # free model, one call every 15 s
 python3 demo/run.py --live --pace 4       # how the shipped recording was made (about 3 minutes a run)
-python3 demo/run.py --live --pace 3 --model z-ai/glm-5.3-flash   # faster, costs well under a cent
 ```
 Or run the proxy yourself and point any client at it:
 ```bash
@@ -31,6 +30,21 @@ curl -s http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/
   -H 'X-Agent-User: me' -H 'X-Agent-Dept: research' \
   -d '{"model": "nvidia/nemotron-3.5-super-vl:free", "messages": [{"role": "user", "content": "Say hi"}]}'
 ```
+
+## Budgets (offline, proves R-026 and R-035)
+```bash
+echo '{"*": {"tokens": 3000}, "omar": {"calls": 9}, "raj": {}}' > /tmp/budgets.json
+export PROXY_BUDGETS=/tmp/budgets.json PROXY_LOG_DB=/tmp/budget-demo.db
+python3 demo/run.py --offline             # omar's tenth call is refused; the others go on
+python3 dashboard/server.py               # the users table shows how much of today's budget is used
+```
+
+## Streaming (live)
+```bash
+curl -sN http://127.0.0.1:8080/v1/chat/completions -H 'X-Agent-User: me' \
+  -d '{"model": "openrouter/free", "stream": true, "messages": [{"role": "user", "content": "Name three trees."}]}'
+```
+The words arrive one by one, and the log holds one complete answer.
 
 ## Five-minute walkthrough
 1. Open the dashboard. The tiles at the top count calls, sessions, users and tokens (R-030).
@@ -43,8 +57,8 @@ curl -s http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/
    tokens per call (R-031, R-034).
 5. In a terminal: `python3 proxy/view_log.py` lists the same sessions; `python3 proxy/view_log.py
    <session>` prints one conversation.
-6. Run `python3 demo/run.py --offline --only 4`, then press **Reload** in the dashboard (pointed at
-   `logs/proxy.db`): four new sessions appear for today.
+6. Run `python3 demo/run.py --offline --only 4`, with the dashboard open on
+   `logs/proxy.db`: the new sessions appear by themselves.
 
 ## The demo cast
 Brightleaf Software sells Leafdesk, a help-desk app for small shops. Everything they know is in

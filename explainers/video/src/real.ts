@@ -35,7 +35,7 @@ export const REAL = {
   },
   gateway: [
     ["130 / 130", "calls on the free model (route primary)"],
-    ["0", "retries, fallbacks or errors"],
+    ["0", "errors"],
     ["$0", "paid spend"],
   ] as [string, string][],
   kpis: [

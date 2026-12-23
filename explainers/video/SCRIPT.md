@@ -19,6 +19,6 @@ ffmpeg -i out/raw.mp4 -c:v libx264 -crf 31 -tune animation -pix_fmt yuv420p -mov
 | 2 | 0:04–0:11 | The problem | Four agents, one key; the provider shows totals, not people. Three questions nobody can answer. |
 | 3 | 0:11–0:18 | One change | The OpenAI client with the proxy's base URL, a dummy key and X-Agent-User / X-Agent-Dept. |
 | 4 | 0:18–0:30 | One real call | Omar's T-322 question; six steps through the proxy; the `calls` row 4 filling in. |
-| 5 | 0:30–0:40 | The gateway | Rate limit, backoff, fallback, spend cap (since start), cache; the demo: 130/130 free, $0. |
+| 5 | 0:30–0:40 | The gateway | Free models first, rate limit, never pays by default, budgets per user, cache; the demo: 130/130 free, $0. |
 | 6 | 0:40–0:49 | Read it back | Dashboard screenshot zooming into the transcript; calls, sessions, users, tokens, latency. |
 | 7 | 0:49–0:55 | Outro | "Every call, written down", the no-key command, the blueprint, the repo URL. |

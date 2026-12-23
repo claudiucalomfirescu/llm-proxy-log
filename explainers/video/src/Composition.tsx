@@ -242,11 +242,11 @@ const Call: React.FC<{ dur: number }> = ({ dur }) => {
 
 /* 5 · The gateway */
 const RULES: [string, string][] = [
-  ["Rate limit", "16 free calls a minute; agents wait for a slot instead of failing"],
-  ["Backoff", "a busy provider (429 / 502 / 503) is retried on the same free model"],
-  ["Fallback", "free daily cap used up, or the free model hangs: a cheap paid model"],
-  ["Spend cap", "paid calls stop at $3, counting only what this proxy run spent"],
-  ["Cache", "every answer stored by request hash, so a day can be replayed"],
+  ["Free first", "your list of free models, in order; a busy or hanging one is skipped"],
+  ["Rate limit", "16 free calls a minute; the next one waits instead of failing"],
+  ["Never pays", "unless you name a paid model, and then only up to a daily cap"],
+  ["Budgets", "calls, tokens or dollars per user per day"],
+  ["Cache", "every answer kept, so a day can be replayed for free"],
 ];
 const Gateway: React.FC<{ dur: number }> = ({ dur }) => (
   <Frame dur={dur}>

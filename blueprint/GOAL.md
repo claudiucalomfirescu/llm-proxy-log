@@ -25,7 +25,9 @@ agent is repetitive, easy to forget, and puts the provider key in every agent's 
 3. The provider key lives only in the proxy; it never appears in agents, in the log or in the demo data.
 4. Another program can read the log without asking us: the schema and identity headers are a
    versioned contract (K-log-schema@1, K-agent-headers@1).
-5. The whole system can be rebuilt from GOAL, SPEC and PROMPTS by a future model, in any language,
+5. Nobody pays by accident: free models come first, and money is spent only when the operator names a paid
+   model or an agent asks for one, up to a daily cap.
+6. The whole system can be rebuilt from GOAL, SPEC and PROMPTS by a future model, in any language,
    and pass the same black-box tests.
 
 ## Non-goals

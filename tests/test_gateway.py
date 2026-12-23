@@ -1,4 +1,4 @@
-"""Gateway rules against a fake OpenRouter (no network, no real requests).   python3 -m unittest -v tests.test_gateway
+"""Gateway rules against a fake OpenRouter (no network, no real requests).   python3 -m unittest discover -s tests -p test_gateway.py
 
 The gateway is tested as a library (proxy/gateway.py) because its rules are about timing and budgets that
 a black-box test could only reach slowly."""

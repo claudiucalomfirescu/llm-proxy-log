@@ -1,6 +1,6 @@
 """The proxy as a black box: what reaches the provider, what comes back, what gets logged.
 
-    python3 -m unittest -v tests.test_proxy
+    python3 -m unittest discover -s tests -p test_proxy.py
 """
 import json
 import os

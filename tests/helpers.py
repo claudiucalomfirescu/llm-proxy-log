@@ -111,10 +111,10 @@ def start_proxy(upstream_url, db, **env):
     return proc, f"http://127.0.0.1:{port}/v1"
 
 
-def start_dashboard(db):
+def start_dashboard(db, **env):
     port = free_port()
     proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "dashboard", "server.py")],
-                            env={**os.environ, "PROXY_LOG_DB": db, "DASHBOARD_PORT": str(port)},
+                            env={**os.environ, "PROXY_LOG_DB": db, "DASHBOARD_PORT": str(port), **env},
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     wait_http(f"http://127.0.0.1:{port}/", proc)
     return proc, f"http://127.0.0.1:{port}"

@@ -158,10 +158,10 @@ footer{color:var(--muted);font-size:13px}
     <h2>Budget rules in the one place every call passes</h2>
     <p>All agents share one provider account, so its limits are shared too. The gateway inside the proxy applies them to every chat completion; set <code>PROXY_GATEWAY=off</code> for a plain pass-through.</p>
     <div class="grid2">
+      <div class="card"><h4>Free models first</h4><p>The model the agent asks for is tried first, then the rest of your list. A model that is busy, hanging or gone is skipped and rests for a minute. The row records <code>route = fallback</code> and the model that answered.</p></div>
+      <div class="card"><h4>Never pays by accident</h4><p>When the free daily allowance is used up, calls are refused until midnight UTC, unless you name a <code>GATEWAY_PAID_MODEL</code>. Paid calls stop at a daily cap ($1 unless you change it).</p></div>
       <div class="card"><h4>Rate limit</h4><p>At most 16 free-model calls in any 60 seconds (the provider allows 20). A call over the limit waits for a slot instead of failing.</p></div>
-      <div class="card"><h4>Backoff</h4><p>A per-minute 429 or a busy provider (502, 503) is retried on the same free model, with growing delays that honour <code>Retry-After</code>.</p></div>
-      <div class="card"><h4>Fallback</h4><p>Only when the free daily cap is used up, or the free model hangs past 90 s, does the call move to a cheap paid model. The row records <code>route = fallback</code>.</p></div>
-      <div class="card"><h4>Spend cap</h4><p>Paid calls stop at <code>GATEWAY_SPEND_CAP_USD</code> ($3). It counts what this proxy run spent, or the key's usage since the proxy started, never the key's lifetime total.</p></div>
+      <div class="card"><h4>Budgets per user</h4><p>Limit calls, tokens or dollars per day in one small file. Omar's runaway bot gets a clear refusal; Maya's keeps working.</p></div>
       <div class="card"><h4>Cache</h4><p>Every answer is stored by a hash of the request, so a recorded day can be replayed without spending a request.</p></div>
       <div class="card"><h4>In the recorded week</h4><p>130 calls, every one <code>route = primary</code> on the free model, no retries, no errors, $0 of paid spend. <code>GET /v1/gateway/status</code> shows the live numbers.</p></div>
     </div>
@@ -200,8 +200,7 @@ footer{color:var(--muted);font-size:13px}
       <div class="card"><h4>See the recorded week (no key)</h4><pre>git clone &lt;repo&gt; &amp;&amp; cd llm-proxy-log
 python3 dashboard/server.py --demo
 # open http://127.0.0.1:8091</pre></div>
-      <div class="card"><h4>Fresh traffic, offline</h4><pre>pip install -r requirements.txt
-python3 demo/run.py --offline
+      <div class="card"><h4>Fresh traffic, offline</h4><pre>python3 demo/run.py --offline
 python3 dashboard/server.py</pre><p>A local fake LLM answers, so nothing leaves your machine.</p></div>
       <div class="card"><h4>Your own agents, live</h4><pre>export OPENROUTER_API_KEY=sk-or-...
 python3 proxy/proxy.py
@@ -230,7 +229,7 @@ const STEPS=[
  {at:"agent",n:["agent"],w:[],t:"Omar asks his support bot",b:"The bot builds a chat completion with its tools (get_ticket, get_order, get_policy) and posts it to the proxy with a dummy key.",f:[]},
  {at:"proxy",n:["proxy"],w:["w-ap"],t:"Headers say who is calling",b:"X-Agent-User: omar · X-Agent-Dept: support · X-Agent-Id: support-bot · X-Session-Id: f537fab50c6e. The proxy reads them, then removes them.",f:["user","dept","agent","session","key_id","labels"],sub:"identity()"},
  {at:"proxy",n:["proxy"],w:["w-ap"],t:"The key is swapped",b:"The dummy key is dropped (only an 8-character hash of it is kept). The real key, which only this process holds, goes on the request.",f:["model"],sub:"real key in",key:true},
- {at:"up",n:["proxy","up"],w:["w-pu"],t:"The gateway forwards it",b:"It waits for a rate-limit slot if needed (16 free calls a minute), sends the request, and would retry a 429 or fall back to a cheap paid model at the free daily cap. Here: route primary, the free model, first try.",f:["route"],sub:"gateway",key:true},
+ {at:"up",n:["proxy","up"],w:["w-pu"],t:"The gateway forwards it",b:"It waits for a rate-limit slot if needed (16 free calls a minute), sends the request, and would try the next free model if this one were busy. Here: route primary, the free model, first try.",f:["route"],sub:"gateway",key:true},
  {at:"proxy",n:["up","proxy"],w:["w-pu"],t:"The model answers with two tool calls",b:"get_ticket(\"T-322\") and get_policy(\"refunds\"), after 1.1 s, using 645 tokens. Free model, so no cost.",f:["status","finish_reason","duration_ms","prompt_tokens","completion_tokens","total_tokens","cost_usd"],sub:"answer back"},
  {at:"db",n:["proxy","db"],w:["w-pl"],t:"One row goes into calls",b:"Request and response bodies are stored too, with any key or bearer token replaced by [REDACTED]. If the write failed, the reply would still go out.",f:["ts"],sub:"log_call()"},
  {at:"agent",n:["agent","proxy"],w:["w-ap"],t:"The agent gets the answer unchanged",b:"It runs the two tools and calls again with the results. Same session, so the next three calls line up behind this one.",f:[]},

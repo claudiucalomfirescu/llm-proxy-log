@@ -9,7 +9,7 @@ flowchart LR
   end
   A1 & A2 -- "POST /v1/chat/completions<br/>dummy key + identity headers" --> P
   subgraph proxy[proxy/proxy.py :8080]
-    P[Handler<br/>identity() · strip headers · swap key] --> G[gateway.py<br/>rate limit · retry · fallback<br/>spend cap · cache]
+    P[Handler<br/>identity() · strip headers · swap key] --> B[budget.py<br/>daily limit per user] --> G[gateway.py<br/>free models in order<br/>rate limit · spend cap · cache]
     P --> L[logstore.py<br/>one row per call]
   end
   G -- "real key" --> U[(Provider<br/>OpenRouter or any<br/>OpenAI-compatible API)]
@@ -21,15 +21,26 @@ flowchart LR
 
 One request, step by step:
 1. The agent's SDK posts to `http://127.0.0.1:8080/v1/chat/completions` with a dummy key and the
-   identity headers (`client/` sets them for you).
+   identity headers.
 2. `Handler._forward` reads the body, drops hop-by-hop and identity headers, puts the real key in
    `Authorization`.
-3. Chat completions go through `Gateway.chat` (wait for a rate slot, send, retry 429/5xx, move to the
-   fallback model on the daily cap, refuse at the spend cap, cache the answer). Other paths go
-   straight to `_upstream`.
-4. `identity()` resolves user, agent, session, key_id, labels (K-agent-headers@1 fallbacks).
-5. `log_call()` redacts secrets and inserts one row through `LogStore.insert`, which never raises.
-6. The provider's status, headers and body go back to the agent unchanged.
+3. `identity()` resolves user, agent, session, key_id, labels (K-agent-headers@1 fallbacks), and
+   `Budgets.exceeded` refuses a user who has used up today's budget.
+4. Chat completions go through `Gateway.chat`: walk the queue of free models until one answers, waiting
+   for a rate slot each time. Other endpoints go straight to `gateway.send`. Both return a `Reply`.
+5. A plain answer is logged, then sent. A stream is sent event by event while `Reply` collects it, then
+   logged as the one answer it adds up to (`sse.to_completion`).
+6. `log_call()` redacts secrets and inserts one row through `LogStore.insert`, which never raises.
+
+What the gateway does with a failed attempt (`gateway.verdict`):
+
+| The provider says | Meaning | Next step |
+|---|---|---|
+| 429 `free-models-per-day` | today's free allowance is gone | the paid model if one is named, else refuse until 00:00 UTC |
+| 429 `free-models-per-min` | the account is too fast | wait, then the same model again |
+| other 429, 408, 5xx, no answer in time | this model is in trouble | next free model; this one rests |
+| 404, or 400 "not a valid model" | this model is gone | next free model; for a paid model, report it |
+| any other 4xx | the request is wrong | report it to the agent |
 
 ## Runtime
 | Process | Command | Port / file | Env |
@@ -47,17 +58,22 @@ an implementation detail, not a contract.
 ## Requirement → code map
 | R-id | Where |
 |---|---|
-| R-001, R-010 | `proxy/proxy.py: Handler._forward, _upstream` |
-| R-002, R-003 | `proxy/proxy.py: SKIP_REQUEST, Handler._forward` (header filter) |
+| R-001, R-010 | `proxy/proxy.py: Handler._forward, _answer`; `proxy/gateway.py: send` |
+| R-002, R-003 | `proxy/proxy.py: SKIP_REQUEST, Handler._answer` (header filter) |
 | R-004, R-009, R-013 | `proxy/proxy.py: log_call, _redact` |
 | R-005…R-008 | `proxy/proxy.py: identity` |
 | R-011 | `proxy/proxy.py: LOGGING` |
 | R-012 | `proxy/logstore.py: LogStore.insert` (catches everything) |
 | R-014 | `proxy/logstore.py: open_db` (ALTER TABLE for missing columns) |
-| R-020…R-024 | `proxy/gateway.py: RateLimiter, Gateway.chat, _classify, _record_cost` |
+| R-015 | `proxy/sse.py`; `proxy/gateway.py: Reply`; `proxy/proxy.py: Handler._stream` |
+| R-016 | `proxy/proxy.py: endpoint` |
+| R-020 | `proxy/gateway.py: RateLimiter` |
+| R-021, R-022 | `proxy/gateway.py: Gateway.queue, Gateway.chat, verdict` |
+| R-023, R-024 | `proxy/gateway.py: Gateway.refusal, Gateway._book, Store` |
+| R-026 | `proxy/budget.py` |
 | R-025 | `proxy/gateway.py: Gateway.status`; `proxy/proxy.py` route |
 | R-030…R-032 | `dashboard/server.py: load_calls, load_session, query` |
-| R-033, R-034 | `dashboard/static/index.html` |
+| R-033…R-035 | `dashboard/static/index.html` |
 | R-040 | `demo/run.py`, `demo/fake_llm.py`, `demo/team.py` |
 | R-041 | `demo/recording.py: load` |
 | R-042 | `demo/data/demo.db` (built by `recording.py load --redate-days 7 --anchor 2026-11-13`) |
@@ -68,8 +84,7 @@ an implementation detail, not a contract.
   limits differ from OpenRouter's (or tune `GATEWAY_*`).
 - **More identity:** add any `X-Agent-<Name>` header; it lands in `labels` with no code change. A
   label that deserves its own column goes into K-log-schema@2+ (a new contract version).
-- **Your own agents:** use `client.make_client(agent, user=..., dept=...)`, or just send the
-  headers from any language.
+- **Your own agents:** send the headers from any language or SDK.
 - **Your own demo company:** edit `demo/company.json` (data), `demo/agents.py` (tools, personas) and
   `demo/scenarios.json` (tasks).
 - **A richer view:** read `logs/proxy.db` from your own tool; SPEC.md is the contract.

@@ -1,111 +1,120 @@
 # llm-proxy-log
 
-> LLM proxy that logs every call per user.
+**See what your AI agents ask the LLM, who they ask it for, and what it costs.** Point your agents at this
+small proxy instead of the provider, and every call becomes one row in a SQLite file.
 
-<p align="center"><img src="explainers/readme-flow.svg" alt="Animated diagram of how llm-proxy-log works" width="100%"></p>
+<p align="center"><img src="explainers/readme-flow.svg" alt="Four agents call the LLM through one proxy. The proxy checks who is asking, their daily budget and which free model is up, adds the only real API key, and writes every call as one row: time, user, question, tokens, milliseconds, cost." width="100%"></p>
 
-> [!IMPORTANT]
-> **This repo publishes the blueprint, not just the code.** Most projects share only their code.
-> This one also ships, in [`blueprint/`](blueprint/), the goal, the full specification, the
-> architecture, every design decision and the ordered prompts an LLM followed to build it. Code is
-> written by today's models and ages with them; the blueprint does not. When a more capable model
-> arrives, anyone can hand it the blueprint, regenerate this project from scratch (in this language
-> or another) and prove the result with the same tests and recorded demo data.
-> [How to rebuild it ↓](#rebuild-it-from-the-blueprint)
+- **One line to change.** Agents keep their OpenAI-compatible SDK and get a new base URL. The provider key lives
+  only in the proxy.
+- **Every call, per person.** User, department, agent, session, full request and answer, tokens, latency, cost.
+- **Free models first.** It works through a list of free models, skips the ones that are busy or hanging, and
+  never pays unless you name a paid model.
+- **Budgets per user.** Limit calls, tokens or dollars per day, so one runaway agent cannot use up everybody's share.
+- **Streaming works.** Answers pass through as they arrive and are logged as one complete answer.
+- **Nothing to install.** Python 3.10+ and its standard library, including the dashboard and the demo.
 
-## The problem it solves
+## Try it in 60 seconds, no API key
 
-Teams now run several AI agents (a support bot, a coding helper, a sales assistant), all calling
-an LLM API with a shared key. Afterwards nobody can answer simple questions: whose agent made these
-calls, what exactly was sent, which conversation burned the tokens, why did yesterday's run fail?
-Provider dashboards show totals per key, not conversations per person. Adding logging to every agent
-is repetitive, easy to forget, and puts the provider key in every agent's environment.
-
-llm-proxy-log sits between the agents and the provider. Agents change only their base URL and send a
-header saying who they are; the proxy holds the only real key and writes one row per call to SQLite.
-
-**See it explained:** [55-second video](explainers/proxy-log-explainer.mp4) · [animated explainer](explainers/index.html) · [published explainer](https://claude.ai/artifact/B6okrEHnusms6PxDMCbbGY)
-
-## What it is
-Your AI agents keep calling the LLM exactly as before; you only change their base URL to this proxy.
-The proxy holds the real API key, forwards every request, and writes one row per call to
-`logs/proxy.db`: who asked (user, department, agent, session), what was sent, what came back, how
-long it took, how many tokens it used. A small dashboard shows the result. Nothing else to install.
-
-## 60-second quickstart (no API key)
 ```bash
-git clone <this repo> && cd llm-proxy-log
-python3 dashboard/server.py --demo        # http://127.0.0.1:8091 : a recorded week of a 4-person team
-                                          # (130 real calls on a free model, 48 sessions)
+git clone https://github.com/claudiucalomfirescu/llm-proxy-log && cd llm-proxy-log
+python3 dashboard/server.py --demo        # open http://127.0.0.1:8091
 ```
-Python 3.10+, no packages needed for the proxy and dashboard.
 
-Generate fresh traffic offline (a local fake LLM stands in for the provider):
+You get a recorded week of a four-person team: 130 real calls to a free model in 48 conversations. Click a person to
+filter, or a session to read it turn by turn.
+
+<p align="center"><img src="explainers/dashboard.png" alt="The dashboard: totals, calls per day by user, a table of users, a list of sessions, and the selected conversation with its tool calls." width="100%"></p>
+
+To make fresh traffic, still without a key, let a small stand-in for the LLM answer the demo team:
+
 ```bash
 python3 demo/run.py --offline
 python3 dashboard/server.py               # reads logs/proxy.db
 ```
 
-## Run it live
+More: [guided demo](demo/DEMO.md) · [55-second video](explainers/proxy-log-explainer.mp4) ·
+an animated explainer, `explainers/index.html`, to open in your browser
+
+## Use it with your own agents
+
 ```bash
-export OPENROUTER_API_KEY=sk-or-...       # or any OpenAI-compatible provider + UPSTREAM_BASE_URL
+export OPENROUTER_API_KEY=sk-or-...       # another OpenAI-compatible provider: also set UPSTREAM_BASE_URL
 python3 proxy/proxy.py                    # http://127.0.0.1:8080/v1
 ```
-Point your agent at it and say who is calling:
+
 ```python
 from openai import OpenAI
+
 client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="dummy",
                 default_headers={"X-Agent-User": "omar", "X-Agent-Dept": "support",
                                  "X-Agent-Id": "support-bot", "X-Session-Id": "ticket-311"})
 ```
-Or run the demo team against the real provider: `python3 demo/run.py --live`.
+
+Every header is optional. Without them, calls are grouped by a hash of the client's key and by conversation. The
+proxy removes them before the request leaves your machine.
+
+Then read the log with the dashboard, with `python3 proxy/view_log.py`, or with plain SQL:
+
+```bash
+sqlite3 logs/proxy.db "SELECT user, COUNT(*), SUM(total_tokens), SUM(cost_usd) FROM calls GROUP BY user"
+```
+
+### Choose the models, and whether to pay
+
+```bash
+export GATEWAY_FREE_MODELS="nvidia/nemotron-3.5-super-vl:free,openrouter/free"   # tried in this order
+export GATEWAY_PAID_MODEL="z-ai/glm-5.3-flash"   # only after the free daily allowance is used up; default: none
+export GATEWAY_SPEND_CAP_USD=1                   # most that paid calls may cost per day
+```
+
+The model your agent asks for is always tried first. If it is a paid one, the agent gets it, up to the spend cap.
+All settings are listed at the top of [`proxy/gateway.py`](proxy/gateway.py), and
+`GET /v1/gateway/status` shows the free allowance, spend and resting models.
+
+### Set budgets per user
+
+```bash
+echo '{"*": {"tokens": 50000}, "omar": {"calls": 200, "usd": 0.25}, "raj": {}}' > budgets.json
+PROXY_BUDGETS=budgets.json python3 proxy/proxy.py
+PROXY_BUDGETS=budgets.json python3 dashboard/server.py    # shows how much of today's budget is used
+```
+
+`*` is everyone who is not listed, and `{}` means no limit. A user over budget gets a 429 that says so. Agents say
+themselves whom they work for, so budgets stop accidents, not a determined cheat.
 
 ## How it works
-```mermaid
-flowchart LR
-  A[agents<br/>X-Agent-User …] -->|dummy key| P[proxy :8080<br/>identity · gateway · log]
-  P -->|real key| U[(LLM provider)]
-  P --> DB[(logs/proxy.db)]
-  DB --> D[dashboard :8091]
-  DB --> C[llm-session-console]
-```
-- The proxy reads the identity headers, strips them and the client key, adds the real key, forwards.
-- The **gateway** waits for a rate-limit slot, tries an ordered list of free models until one answers,
-  never pays unless you name a paid model, stops at a daily spend cap, and caches answers for replay.
-- Streamed answers pass through as they arrive and are logged as one complete answer.
-- One row per call in `calls` (schema: [SPEC.md](blueprint/SPEC.md), K-log-schema@1); secrets redacted.
-- The dashboard opens the file read-only. So can any other tool: the schema is a versioned contract.
-  `python3 proxy/view_log.py` prints the same sessions in a terminal; `GET /v1/gateway/status` shows
-  free requests left, spend and limiter load.
-- Details: [ARCHITECTURE.md](blueprint/ARCHITECTURE.md). Walkthrough: [demo/DEMO.md](demo/DEMO.md).
 
-## Siblings
-- **llm-proxy-firewall**: this repo plus a firewall that reads every conversation and can block it.
-- **llm-session-console**: a drill-down console (users, days, sessions, messages, 3D view) over this log.
-- **vxc-motors-sim**: a simulated BMW dealership whose 12 employees are agents talking through this proxy.
+| File | Job |
+|---|---|
+| [`proxy/proxy.py`](proxy/proxy.py) | receives each call, works out who is asking, swaps the key, writes the row |
+| [`proxy/gateway.py`](proxy/gateway.py) | picks the model, keeps to the rate limit and spend cap, caches answers for replay |
+| [`proxy/budget.py`](proxy/budget.py) | daily limits per user |
+| [`proxy/sse.py`](proxy/sse.py) | turns a streamed answer into one complete answer, and back |
+| [`proxy/logstore.py`](proxy/logstore.py) | the SQLite file |
+| [`dashboard/`](dashboard/) | reads that file, never writes to it |
+
+Real keys and bearer tokens are blanked out before anything is stored, but the log does hold your prompts and answers:
+treat `logs/proxy.db` as private. The proxy listens only on your own machine unless you set
+`PROXY_HOST`.
+
+```bash
+python3 -W ignore -m unittest discover -s tests     # about 10 seconds, no network
+```
 
 ## Rebuild it from the blueprint
 
-The code is one rendering of the specification; [`blueprint/`](blueprint/) is the system itself.
+Code ages with the model that wrote it, so this repo also ships what the code was made from. [`blueprint/`](blueprint/)
+holds the [goal](blueprint/GOAL.md), the [specification](blueprint/SPEC.md) with numbered requirements, the
+[architecture](blueprint/ARCHITECTURE.md), the [decisions](blueprint/DECISIONS.md), the [roadmap](blueprint/ROADMAP.md)
+and the [prompts](blueprint/PROMPTS.md) that built it. Give the folder and the P-REBUILD prompt to a coding model to get
+the project again, in any language; the tests name the requirement they prove. The method is
+[Prax Systems](https://github.com/claudiucalomfirescu/prax-systems).
 
-| File | What it holds |
-|---|---|
-| [GOAL.md](blueprint/GOAL.md) | why it exists, who it is for, what success looks like, non-goals |
-| [SPEC.md](blueprint/SPEC.md) | the source of truth: components, versioned contracts and numbered requirements (R-…) |
-| [ARCHITECTURE.md](blueprint/ARCHITECTURE.md) | how the parts fit, and where each requirement lives in the code |
-| [PROMPTS.md](blueprint/PROMPTS.md) | the ordered prompts that built it (P-01…), plus P-REBUILD and P-VERIFY |
-| [DECISIONS.md](blueprint/DECISIONS.md) | every design choice, with the alternatives and consequences |
-| [ROADMAP.md](blueprint/ROADMAP.md) | milestones done and what comes next |
+## Related projects
 
-To regenerate the project, give a coding model the `blueprint/` folder and the **P-REBUILD**
-prompt from PROMPTS.md, then run **P-VERIFY**. The tests in `tests/` cite the requirement ids
-they prove and `demo/data/` holds recorded traffic, so you can tell whether the rebuild behaves
-like this one. The method behind it is [Prax Systems](https://github.com/claudiucalomfirescu/prax-systems/blob/main/README.md).
+- [llm-proxy-firewall](https://github.com/claudiucalomfirescu/llm-proxy-firewall): this proxy plus a firewall that can block a conversation.
+- [llm-session-console](https://github.com/claudiucalomfirescu/llm-session-console): a richer viewer for the same log.
+- [vxc-motors-sim](https://github.com/claudiucalomfirescu/vxc-motors-sim): a car dealership run by AI employees who all talk through this proxy.
 
-## Tests
-```bash
-python3 -m unittest discover -s tests     # offline: fake provider, real proxy and dashboard processes
-python3 tools/prax_check.py . --level silver
-```
-
-License: Apache 2.0 (see LICENSE).
+Licence: [Apache 2.0](LICENSE).

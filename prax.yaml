@@ -10,6 +10,7 @@ components:
   - {id: C-03, name: gateway, path: proxy/gateway.py}
   - {id: C-04, name: dashboard, path: dashboard/}
   - {id: C-05, name: client helper, path: demo/client.py}
+  - {id: C-07, name: budgets, path: proxy/budget.py}
   - {id: C-06, name: demo team, path: demo/}
 contracts:
   provides: ["K-log-schema@1", "K-agent-headers@1"]

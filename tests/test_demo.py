@@ -1,6 +1,6 @@
 """The demo: offline run, recorded data, the fixture other repos test against, and self-containment.
 
-    python3 -m unittest -v tests.test_demo
+    python3 -m unittest discover -s tests -p test_demo.py
 """
 import ast
 import glob

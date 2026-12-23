@@ -13,14 +13,14 @@ Status: ✅ done · 🔜 in progress · ⏳ planned · 💤 parked
 | M7 · Prax Systems Silver: docs, explainer, self-containment tests | R-100…R-102 | ✅ 2026-10-30 |
 | M8 · Published as its own GitHub repo | — | ✅ 2026-11-01 |
 | M9 · Maintenance pass: spend cap since start, firewall-free dashboard, free-model recording, video | R-023, R-042 | ✅ 2026-11-13 |
-| M10 · Gold: P-REBUILD replayed by another model or in another language | — | ⏳ |
+| M10 · Free-model list, real streaming, budgets per user, no dependencies | R-015, R-016, R-021…R-026, R-035, R-100 | ✅ 2026-12-23 |
+| M11 · Gold: P-REBUILD replayed by another model or in another language | — | ⏳ |
 
 ## Next
 - Replay P-REBUILD in Go or TypeScript to reach Gold and prove the contracts are enough.
-- Streaming: log the assembled text and usage of streamed answers (today the raw SSE body is stored).
 
 ## Ideas, not commitments
-- Per-user budgets and rate limits in the gateway (the identity is already there).
+- Budgets per department, and a warning at 80% of a budget.
 - Log retention: a `prune --older-than 30d` command, and optional body truncation.
 - Export to OpenTelemetry spans for teams that already run a tracing stack.
 - A `--read-only-replay` mode that serves a recorded day back to agents for regression tests.

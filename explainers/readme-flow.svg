@@ -1,70 +1,113 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 442" width="880" height="442" role="img" aria-label="Animated diagram: four agents call the LLM through llm-proxy-log; an arrow labelled logs goes down from the proxy to the log table, where one row per call appears with time, user, department, agent, session, tokens, latency and status.">
-<title>Animated diagram: four agents call the LLM through llm-proxy-log; an arrow labelled logs goes down from the proxy to the log table, where one row per call appears with time, user, department, agent, session, tokens, latency and status.</title>
-<rect width="880" height="442" rx="16" fill="#0f172a"/>
-<text x="28" y="38" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="start" >llm-proxy-log</text>
-<text x="174.6" y="38" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#94a3b8" font-weight="400" text-anchor="start" >· one proxy between your agents and the LLM; every call becomes a row</text>
-<rect x="28" y="70" width="176" height="42" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-<circle cx="50" cy="91" r="9" fill="#60a5fa"/>
-<text x="68" y="88" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#e2e8f0" font-weight="600" text-anchor="start" >maya&#x27;s agent</text>
-<text x="68" y="104" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >engineering · key: dummy</text>
-<line x1="204" y1="91" x2="350" y2="167.0" stroke="#334155" stroke-width="2" stroke-dasharray="4 5"/>
-<rect x="28" y="122" width="176" height="42" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-<circle cx="50" cy="143" r="9" fill="#34d399"/>
-<text x="68" y="140" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#e2e8f0" font-weight="600" text-anchor="start" >omar&#x27;s agent</text>
-<text x="68" y="156" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >support · key: dummy</text>
-<line x1="204" y1="143" x2="350" y2="167.0" stroke="#334155" stroke-width="2" stroke-dasharray="4 5"/>
-<rect x="28" y="174" width="176" height="42" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-<circle cx="50" cy="195" r="9" fill="#a78bfa"/>
-<text x="68" y="192" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#e2e8f0" font-weight="600" text-anchor="start" >lena&#x27;s agent</text>
-<text x="68" y="208" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >sales · key: dummy</text>
-<line x1="204" y1="195" x2="350" y2="167.0" stroke="#334155" stroke-width="2" stroke-dasharray="4 5"/>
-<rect x="28" y="226" width="176" height="42" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-<circle cx="50" cy="247" r="9" fill="#fbbf24"/>
-<text x="68" y="244" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#e2e8f0" font-weight="600" text-anchor="start" >raj&#x27;s agent</text>
-<text x="68" y="260" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >ops · key: dummy</text>
-<line x1="204" y1="247" x2="350" y2="167.0" stroke="#334155" stroke-width="2" stroke-dasharray="4 5"/>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="#1e293b" stroke="#22d3ee" stroke-width="1.5" />
-<text x="445.0" y="120" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" fill="#e2e8f0" font-weight="700" text-anchor="middle" >proxy :8080</text>
-<text x="368" y="148" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start" >• reads X-Agent-User</text>
-<text x="368" y="170" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start" >• swaps in the real key</text>
-<text x="368" y="192" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start" >• rate limit · retry · fallback</text>
-<text x="368" y="214" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start" >• writes one row per call</text>
-<line x1="540" y1="167.0" x2="690" y2="165.0" stroke="#334155" stroke-width="2" stroke-dasharray="4 5"/>
-<rect x="690" y="120" width="160" height="90" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-<text x="770.0" y="160" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" fill="#e2e8f0" font-weight="700" text-anchor="middle" >LLM provider</text>
-<text x="770.0" y="182" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="middle" >sees only the proxy&#x27;s key</text>
-<defs><marker id="logs-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#22d3ee"/></marker></defs>
-<line x1="445" y1="244" x2="445" y2="306" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#logs-head)"/>
-<text x="466" y="272" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#22d3ee" font-weight="700" text-anchor="start" >logs</text>
-<text x="466" y="289" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >one row per call, written by the proxy</text>
-<rect x="28" y="310" width="824" height="116" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
-<text x="44" y="332" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#22d3ee" font-weight="700" text-anchor="start" >logs/proxy.db  ·  table calls  ·  newest last</text>
-<text x="44" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="600" text-anchor="start" >time</text>
-<text x="112" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="600" text-anchor="start" >user</text>
-<text x="172" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="600" text-anchor="start" >dept</text>
-<text x="260" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="600" text-anchor="start" >agent</text>
-<text x="424" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="600" text-anchor="start" >session</text>
-<text x="560" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="600" text-anchor="start" >tokens</text>
-<text x="650" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="600" text-anchor="start" >ms</text>
-<text x="730" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="600" text-anchor="start" >status</text>
-<circle cx="0" cy="0" r="6" fill="#60a5fa" opacity="0"><animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite" values="204 91;204 91;350 167.0;540 167.0;690 165.0;690 165.0;540 167.0;350 167.0;204 91;204 91" keyTimes="0.0000;0.0214;0.0714;0.0929;0.1357;0.1571;0.2000;0.2214;0.2643;1.0000"/><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.0107;0.0214;0.2643;0.2750;1.0000"/></circle>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="none" stroke="#60a5fa" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.0571;0.0714;0.0929;0.1071;1.0000"/></rect>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="none" stroke="#60a5fa" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.1857;0.2000;0.2214;0.2357;1.0000"/></rect>
-<rect x="-14" y="-4" width="28" height="8" rx="2" fill="#60a5fa" opacity="0"><animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite" values="445 248;445 248;445 304;445 304" keyTimes="0;0.1856;0.2076;1"/><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.1836;0.1856;0.2076;0.2136;1"/></rect>
-<g opacity="0"><rect x="36" y="361" width="808" height="14" rx="3" fill="#60a5fa" opacity="0.10"/><text x="44" y="372" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >01:38:25</text><text x="112" y="372" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >maya</text><text x="172" y="372" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >engineering</text><text x="260" y="372" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >dev-assistant</text><text x="424" y="372" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >be4972e91791</text><text x="560" y="372" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >509</text><text x="650" y="372" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >745</text><text x="730" y="372" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >200</text><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.2036;0.2214;0.9750;0.9929;1.0000"/></g>
-<circle cx="0" cy="0" r="6" fill="#34d399" opacity="0"><animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite" values="204 143;204 143;350 167.0;540 167.0;690 165.0;690 165.0;540 167.0;350 167.0;204 143;204 143" keyTimes="0.0000;0.2536;0.3036;0.3250;0.3679;0.3893;0.4321;0.4536;0.4964;1.0000"/><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.2429;0.2536;0.4964;0.5071;1.0000"/></circle>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="none" stroke="#34d399" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.2893;0.3036;0.3250;0.3393;1.0000"/></rect>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="none" stroke="#34d399" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.4179;0.4321;0.4536;0.4679;1.0000"/></rect>
-<rect x="-14" y="-4" width="28" height="8" rx="2" fill="#34d399" opacity="0"><animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite" values="445 248;445 248;445 304;445 304" keyTimes="0;0.4177;0.4397;1"/><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.4157;0.4177;0.4397;0.4457;1"/></rect>
-<g opacity="0"><rect x="36" y="376" width="808" height="14" rx="3" fill="#34d399" opacity="0.10"/><text x="44" y="387" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >01:40:14</text><text x="112" y="387" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >omar</text><text x="172" y="387" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >support</text><text x="260" y="387" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >support-bot</text><text x="424" y="387" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >900c549e4de2</text><text x="560" y="387" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >638</text><text x="650" y="387" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >1,058</text><text x="730" y="387" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >200</text><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.4357;0.4536;0.9750;0.9929;1.0000"/></g>
-<circle cx="0" cy="0" r="6" fill="#a78bfa" opacity="0"><animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite" values="204 195;204 195;350 167.0;540 167.0;690 165.0;690 165.0;540 167.0;350 167.0;204 195;204 195" keyTimes="0.0000;0.4857;0.5357;0.5571;0.6000;0.6214;0.6643;0.6857;0.7286;1.0000"/><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.4750;0.4857;0.7286;0.7393;1.0000"/></circle>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="none" stroke="#a78bfa" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.5214;0.5357;0.5571;0.5714;1.0000"/></rect>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="none" stroke="#a78bfa" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.6500;0.6643;0.6857;0.7000;1.0000"/></rect>
-<rect x="-14" y="-4" width="28" height="8" rx="2" fill="#a78bfa" opacity="0"><animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite" values="445 248;445 248;445 304;445 304" keyTimes="0;0.6499;0.6719;1"/><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.6479;0.6499;0.6719;0.6779;1"/></rect>
-<g opacity="0"><rect x="36" y="391" width="808" height="14" rx="3" fill="#a78bfa" opacity="0.10"/><text x="44" y="402" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >01:42:38</text><text x="112" y="402" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >lena</text><text x="172" y="402" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >sales</text><text x="260" y="402" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >sales-assistant</text><text x="424" y="402" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >a3d7cfbfb0d7</text><text x="560" y="402" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >519</text><text x="650" y="402" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >1,086</text><text x="730" y="402" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >200</text><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.6679;0.6857;0.9750;0.9929;1.0000"/></g>
-<circle cx="0" cy="0" r="6" fill="#fbbf24" opacity="0"><animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite" values="204 247;204 247;350 167.0;540 167.0;690 165.0;690 165.0;540 167.0;350 167.0;204 247;204 247" keyTimes="0.0000;0.7179;0.7679;0.7893;0.8321;0.8536;0.8964;0.9179;0.9607;1.0000"/><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.7071;0.7179;0.9607;0.9714;1.0000"/></circle>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="none" stroke="#fbbf24" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.7536;0.7679;0.7893;0.8036;1.0000"/></rect>
-<rect x="350" y="92" width="190" height="150" rx="10" fill="none" stroke="#fbbf24" stroke-width="3" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.8821;0.8964;0.9179;0.9321;1.0000"/></rect>
-<rect x="-14" y="-4" width="28" height="8" rx="2" fill="#fbbf24" opacity="0"><animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite" values="445 248;445 248;445 304;445 304" keyTimes="0;0.8820;0.9040;1"/><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.8800;0.8820;0.9040;0.9100;1"/></rect>
-<g opacity="0"><rect x="36" y="406" width="808" height="14" rx="3" fill="#fbbf24" opacity="0.10"/><text x="44" y="417" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#94a3b8" font-weight="400" text-anchor="start" >01:43:26</text><text x="112" y="417" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >raj</text><text x="172" y="417" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >ops</text><text x="260" y="417" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >ops-helper</text><text x="424" y="417" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >bf77621e9fbd</text><text x="560" y="417" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >509</text><text x="650" y="417" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >1,977</text><text x="730" y="417" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#e2e8f0" font-weight="400" text-anchor="start" >200</text><animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.9000;0.9179;0.9750;0.9929;1.0000"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480" role="img" aria-label="Four agents call the LLM through one proxy. The proxy checks who is asking, their budget and which free model is available, holds the only real API key, and writes every call as one row in a table: time, user, question, tokens and milliseconds.">
+<title>Four agents call the LLM through one proxy. The proxy checks who is asking, their budget and which free model is available, holds the only real API key, and writes every call as one row in a table: time, user, question, tokens and milliseconds.</title>
+<style>.t{font:600 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:#e2e8f0}.h{font:700 16px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:#f8fafc}.s{font:400 12.5px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:#a3b1c6}.m{font:400 12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#cbd5e1}.mh{font:600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#8fa0b8}
+.box{fill:#1e293b;stroke:#3b4a61;stroke-width:1.5}.px{fill:#132b3a;stroke:#22d3ee;stroke-width:2}.w{stroke:#475569;stroke-width:2;fill:none}.n{fill:#22d3ee;font:700 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.dot,.row{animation-duration:12s;animation-iteration-count:infinite;animation-timing-function:linear}.dot{opacity:0}.row{opacity:.10}
+
+@keyframes p0{0%{opacity:0;transform:translate(218px,76px)}0.25%{opacity:1;transform:translate(218px,76px)}1.32%{opacity:1;transform:translate(268px,76px)}2.64%{opacity:1;transform:translate(268px,151px)}3.96%{opacity:1;transform:translate(320px,151px)}9.24%{opacity:1;transform:translate(550px,151px)}11.00%{opacity:1;transform:translate(650px,151px)}14.52%{opacity:1;transform:translate(650px,151px)}16.28%{opacity:1;transform:translate(550px,151px)}17.60%{opacity:1;transform:translate(435px,246px)}20.24%{opacity:1;transform:translate(435px,292px)}20.68%,100%{opacity:0;transform:translate(435px,292px)}}
+@keyframes r0{0%,19.80%{opacity:.10}21.12%{opacity:.45}33.12%,100%{opacity:.10}}
+@keyframes p1{0%,22.00%{opacity:0;transform:translate(218px,126px)}22.25%{opacity:1;transform:translate(218px,126px)}23.32%{opacity:1;transform:translate(268px,126px)}24.64%{opacity:1;transform:translate(268px,151px)}25.96%{opacity:1;transform:translate(320px,151px)}31.24%{opacity:1;transform:translate(550px,151px)}33.00%{opacity:1;transform:translate(650px,151px)}36.52%{opacity:1;transform:translate(650px,151px)}38.28%{opacity:1;transform:translate(550px,151px)}39.60%{opacity:1;transform:translate(435px,246px)}42.24%{opacity:1;transform:translate(435px,292px)}42.68%,100%{opacity:0;transform:translate(435px,292px)}}
+@keyframes r1{0%,41.80%{opacity:.10}43.12%{opacity:.45}55.12%,100%{opacity:.10}}
+@keyframes p2{0%,44.00%{opacity:0;transform:translate(218px,176px)}44.25%{opacity:1;transform:translate(218px,176px)}45.32%{opacity:1;transform:translate(268px,176px)}46.64%{opacity:1;transform:translate(268px,151px)}47.96%{opacity:1;transform:translate(320px,151px)}53.24%{opacity:1;transform:translate(550px,151px)}55.00%{opacity:1;transform:translate(650px,151px)}58.52%{opacity:1;transform:translate(650px,151px)}60.28%{opacity:1;transform:translate(550px,151px)}61.60%{opacity:1;transform:translate(435px,246px)}64.24%{opacity:1;transform:translate(435px,292px)}64.68%,100%{opacity:0;transform:translate(435px,292px)}}
+@keyframes r2{0%,63.80%{opacity:.10}65.12%{opacity:.45}77.12%,100%{opacity:.10}}
+@keyframes p3{0%,66.00%{opacity:0;transform:translate(218px,226px)}66.25%{opacity:1;transform:translate(218px,226px)}67.32%{opacity:1;transform:translate(268px,226px)}68.64%{opacity:1;transform:translate(268px,151px)}69.96%{opacity:1;transform:translate(320px,151px)}75.24%{opacity:1;transform:translate(550px,151px)}77.00%{opacity:1;transform:translate(650px,151px)}80.52%{opacity:1;transform:translate(650px,151px)}82.28%{opacity:1;transform:translate(550px,151px)}83.60%{opacity:1;transform:translate(435px,246px)}86.24%{opacity:1;transform:translate(435px,292px)}86.68%,100%{opacity:0;transform:translate(435px,292px)}}
+@keyframes r3{0%,85.80%{opacity:.10}87.12%{opacity:.45}99.12%,100%{opacity:.10}}
+@media (prefers-reduced-motion:reduce){.dot,.row{animation:none}}</style>
+<rect width="880" height="480" rx="16" fill="#0f172a"/>
+<text x="28" y="36" class="h">Your agents</text>
+<text x="320" y="36" class="h">llm-proxy-log</text>
+<text x="650" y="36" class="h">The LLM provider</text>
+<rect x="28" y="56" width="190" height="40" rx="10" class="box"/>
+<circle cx="48" cy="76" r="7" fill="#fbbf24"/>
+<text x="64" y="73" class="t">support-bot</text>
+<text x="64" y="89" class="s">works for omar</text>
+<path class="w" d="M218 76H268"/>
+<rect x="28" y="106" width="190" height="40" rx="10" class="box"/>
+<circle cx="48" cy="126" r="7" fill="#a78bfa"/>
+<text x="64" y="123" class="t">ops-helper</text>
+<text x="64" y="139" class="s">works for raj</text>
+<path class="w" d="M218 126H268"/>
+<rect x="28" y="156" width="190" height="40" rx="10" class="box"/>
+<circle cx="48" cy="176" r="7" fill="#34d399"/>
+<text x="64" y="173" class="t">dev-assistant</text>
+<text x="64" y="189" class="s">works for maya</text>
+<path class="w" d="M218 176H268"/>
+<rect x="28" y="206" width="190" height="40" rx="10" class="box"/>
+<circle cx="48" cy="226" r="7" fill="#60a5fa"/>
+<text x="64" y="223" class="t">sales-assistant</text>
+<text x="64" y="239" class="s">works for lena</text>
+<path class="w" d="M218 226H268"/>
+<path class="w" d="M268 76V226M268 151H320"/>
+<rect x="320" y="56" width="230" height="190" rx="10" class="px"/>
+<circle cx="342" cy="82" r="10" fill="none" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="342" y="86" class="n" text-anchor="middle">1</text>
+<text x="362" y="83" class="t">Who is asking?</text>
+<text x="362" y="99" class="s">name read from a header</text>
+<circle cx="342" cy="126" r="10" fill="none" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="342" y="130" class="n" text-anchor="middle">2</text>
+<text x="362" y="127" class="t">Within today’s budget?</text>
+<text x="362" y="143" class="s">calls, tokens or dollars</text>
+<circle cx="342" cy="170" r="10" fill="none" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="342" y="174" class="n" text-anchor="middle">3</text>
+<text x="362" y="171" class="t">Which free model is up?</text>
+<text x="362" y="187" class="s">tries them in your order</text>
+<circle cx="342" cy="214" r="10" fill="none" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="342" y="218" class="n" text-anchor="middle">4</text>
+<text x="362" y="215" class="t">Real key goes on</text>
+<text x="362" y="231" class="s">agents never see it</text>
+<path class="w" d="M550 151H650"/>
+<rect x="650" y="56" width="202" height="60" rx="10" class="box" style="stroke:#f87171"/>
+<text x="668" y="82" class="t">free model 1</text>
+<text x="668" y="100" class="s">busy: skipped</text>
+<circle cx="832" cy="86" r="6" fill="#f87171"/>
+<rect x="650" y="121" width="202" height="60" rx="10" class="box" style="stroke:#4ade80"/>
+<text x="668" y="147" class="t">free model 2</text>
+<text x="668" y="165" class="s">answers</text>
+<circle cx="832" cy="151" r="6" fill="#4ade80"/>
+<rect x="650" y="186" width="202" height="60" rx="10" class="box" style="stroke:#64748b;stroke-dasharray:5 5"/>
+<text x="668" y="212" class="t">paid model</text>
+<text x="668" y="230" class="s">off unless you name one</text>
+<circle cx="832" cy="216" r="6" fill="#64748b"/>
+<path d="M435 246V286" stroke="#22d3ee" stroke-width="2.5"/><path d="M428 280L435 292L442 280z" fill="#22d3ee"/>
+<text x="452" y="272" class="s">every call becomes one row</text>
+<rect x="28" y="296" width="824" height="164" rx="10" class="box"/>
+<text x="44" y="320" class="mh">time</text>
+<text x="108" y="320" class="mh">user</text>
+<text x="160" y="320" class="mh">what was asked</text>
+<text x="628" y="320" class="mh">tokens</text>
+<text x="716" y="320" class="mh">ms</text>
+<text x="790" y="320" class="mh">cost</text>
+<path d="M44 330H836" stroke="#3b4a61"/>
+<rect x="36" y="336" width="808" height="26" rx="6" fill="#fbbf24" class="row" style="animation-name:r0"/>
+<text x="44" y="354" class="m">01:37</text>
+<text x="108" y="354" class="m" style="fill:#fbbf24">omar</text>
+<text x="160" y="354" class="m">Lumen Dental wants a refund in T-322. Are they eligible?</text>
+<text x="628" y="354" class="m">645</text>
+<text x="716" y="354" class="m">1130</text>
+<text x="790" y="354" class="m">$0</text>
+<rect x="36" y="364" width="808" height="26" rx="6" fill="#a78bfa" class="row" style="animation-name:r1"/>
+<text x="44" y="382" class="m">01:40</text>
+<text x="108" y="382" class="m" style="fill:#a78bfa">raj</text>
+<text x="160" y="382" class="m">Write a two-line post-mortem summary of INC-17.</text>
+<text x="628" y="382" class="m">531</text>
+<text x="716" y="382" class="m">796</text>
+<text x="790" y="382" class="m">$0</text>
+<rect x="36" y="392" width="808" height="26" rx="6" fill="#34d399" class="row" style="animation-name:r2"/>
+<text x="44" y="410" class="m">01:44</text>
+<text x="108" y="410" class="m" style="fill:#34d399">maya</text>
+<text x="160" y="410" class="m">The export test suite is failing. Run it and tell me why.</text>
+<text x="628" y="410" class="m">510</text>
+<text x="716" y="410" class="m">716</text>
+<text x="790" y="410" class="m">$0</text>
+<rect x="36" y="420" width="808" height="26" rx="6" fill="#60a5fa" class="row" style="animation-name:r3"/>
+<text x="44" y="438" class="m">01:45</text>
+<text x="108" y="438" class="m" style="fill:#60a5fa">lena</text>
+<text x="160" y="438" class="m">Prep me for my call with lead L-77: who they are…</text>
+<text x="628" y="438" class="m">502</text>
+<text x="716" y="438" class="m">900</text>
+<text x="790" y="438" class="m">$0</text>
+<circle r="7" fill="#fbbf24" stroke="#0f172a" stroke-width="2" class="dot" style="animation-name:p0"/>
+<circle r="7" fill="#a78bfa" stroke="#0f172a" stroke-width="2" class="dot" style="animation-name:p1"/>
+<circle r="7" fill="#34d399" stroke="#0f172a" stroke-width="2" class="dot" style="animation-name:p2"/>
+<circle r="7" fill="#60a5fa" stroke="#0f172a" stroke-width="2" class="dot" style="animation-name:p3"/>
 </svg>

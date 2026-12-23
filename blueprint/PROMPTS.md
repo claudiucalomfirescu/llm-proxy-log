@@ -19,7 +19,7 @@ ARCHITECTURE.md. Target language/runtime: <LANGUAGE>. Implement every requiremen
 and every contract exactly as specified: K-agent-headers@1 (header names, fallbacks for user, agent
 and session, key_id = first 8 hex of SHA-256 of the client's bearer token), K-log-schema@1 (table
 `calls`, every column, types, timestamp format), the proxy routes (/v1/..., /healthz,
-/v1/gateway/status), the dashboard routes (/, /api/calls, /api/session/<id>, --demo). Those are not
+/v1/gateway/status, /v1/budgets), the dashboard routes (/, /api/calls, /api/session/<id>, /api/budgets, --demo). Those are not
 negotiable; internal structure is yours. The proxy and dashboard must need nothing beyond the
 language's standard library plus SQLite. Port the acceptance tests in tests/ to <LANGUAGE> keeping
 their R-ids (test names contain R0xx); they start the proxy and dashboard as processes and talk HTTP.
@@ -34,7 +34,7 @@ could not satisfy and why.
 Run the acceptance tests and the walkthrough in demo/DEMO.md against the rebuild. Produce a table of
 every R-id in SPEC.md with pass / fail / manual and the evidence (test name and output, or what you
 saw on screen). Then load demo/data/demo.db in the rebuilt dashboard and in llm-session-console (if
-available) and confirm both show 4 users, 48 sessions, 125 calls. Do not change SPEC.md to make a
+available) and confirm both show 4 users, 48 sessions, 130 calls. Do not change SPEC.md to make a
 test pass.
 ```
 
@@ -44,7 +44,7 @@ test pass.
 - **Goal:** an HTTP server that forwards everything under /v1 to the provider with the real key.
 - **Delivers:** R-001, R-002, R-003, R-010, R-103
 - **Read first:** GOAL.md, SPEC.md §3 (K-openai-chat@1, proxy HTTP surface)
-- **Done when:** `python3 -m unittest tests.test_proxy -k R001 -k R002 -k R003 -k R010`
+- **Done when:** `python3 -m unittest discover -s tests -p test_proxy.py -k R001 -k R002 -k R003 -k R010`
 
 ```text
 Create proxy/proxy.py: a threaded HTTP server (standard library only) listening on PROXY_HOST:PROXY_PORT
@@ -61,7 +61,7 @@ answering {"ok": true, ...} without forwarding. Exit with a clear message if OPE
 - **Goal:** one row per call in logs/proxy.db with the K-log-schema@1 columns.
 - **Delivers:** R-004, R-009, R-011, R-012, R-013, R-014
 - **Read first:** SPEC.md §3 K-log-schema@1
-- **Done when:** `python3 -m unittest tests.test_proxy`
+- **Done when:** `python3 -m unittest discover -s tests -p test_proxy.py`
 
 ```text
 Create proxy/logstore.py with open_db(path) (create the file and table `calls` exactly as in SPEC.md
@@ -80,7 +80,7 @@ change the reply.
 - **Goal:** user, dept, agent, session, key_id and labels resolved per K-agent-headers@1.
 - **Delivers:** R-005, R-006, R-007, R-008
 - **Read first:** SPEC.md §3 K-agent-headers@1
-- **Done when:** `python3 -m unittest tests.test_proxy -k R005 -k R006 -k R007 -k R008`
+- **Done when:** `python3 -m unittest discover -s tests -p test_proxy.py -k R005 -k R006 -k R007 -k R008`
 
 ```text
 Add identity(headers, request_json) to proxy.py and store its result in the row. user = X-Agent-User,
@@ -92,33 +92,40 @@ so all turns of one conversation share it. Every other X-Agent-<Name> header goe
 ```
 
 ### P-04 · Gateway: budget and traffic rules
-- **Goal:** chat completions pass a rate limiter, retry, fallback, spend cap and cache.
-- **Delivers:** R-020, R-021, R-022, R-023, R-024, R-025
-- **Read first:** SPEC.md R-020…R-025, the GATEWAY_* settings
-- **Done when:** `python3 -m unittest tests.test_gateway tests.test_proxy -k R025`
+- **Goal:** chat completions use free models first, respect the limits, and stream.
+- **Delivers:** R-015, R-016, R-020, R-021, R-022, R-023, R-024, R-025, R-026
+- **Read first:** SPEC.md R-020…R-025, the GATEWAY_* settings table, ARCHITECTURE.md (what the gateway does with a failed attempt)
+- **Done when:** `python3 -m unittest discover -s tests -p "test_[gp]*.py"`
 
 ```text
-Create proxy/gateway.py with a Gateway(upstream, key, Config) used by the proxy for POST
-/chat/completions when PROXY_GATEWAY is on (default). Rules: (1) models ending ":free" take a slot in a
-sliding 60 s window of GATEWAY_FREE_RPM (default 16) requests, paid models in GATEWAY_PAID_RPM; wait up to
-GATEWAY_MAX_WAIT_S for a slot, else answer 429 with error.metadata.gateway = "rate_limit". (2) A 429
-that is not a daily cap, or a 502/503, is retried on the same model up to GATEWAY_RETRIES times with
-exponential backoff from GATEWAY_BACKOFF_S, honouring Retry-After. (3) A 429 mentioning a per-day / daily
-limit, or GET {upstream}/key showing free_model_daily_requests.remaining <= GATEWAY_FREE_RESERVE, moves
-free-model calls to GATEWAY_FALLBACK_MODEL until the next UTC midnight; a request with reasoning
-{"enabled": false} is sent to the fallback with {"effort": "low"} instead. (4) Paid spend is tracked in
-a ledger (usage.cost, else tokens x GATEWAY_PRICE_IN/OUT) and compared with the key's own usage; at
-GATEWAY_SPEND_CAP_USD paid calls get 429 metadata.gateway = "spend_cap". (5) Successful answers are
-cached by sha256 of the request JSON minus user/stream fields; GATEWAY_CACHE = off | record | replay |
-strict (strict: miss = 504 metadata.gateway = "cache_miss"). Return meta {route, upstream_model,
-attempts, cost_usd} and log those columns. Add GET /v1/gateway/status.
+Create proxy/sse.py: split a server-sent event stream into events, rebuild the one chat.completion a
+stream adds up to (join content, reasoning and refusal; merge tool call fragments by index; keep usage and
+error), and turn a finished completion back into events.
+Create proxy/gateway.py with a Gateway(upstream, key, Config) used by the proxy for POST /chat/completions
+when PROXY_GATEWAY is on (default); settings and defaults are in the SPEC table. Rules: (1) A request for a
+free model tries that model, then GATEWAY_FREE_MODELS in order. Decide the next step after a failure with the
+table in ARCHITECTURE.md; a failing model rests GATEWAY_REST_S at the end of the queue; when every model has
+failed, back off exponentially and start over, up to GATEWAY_ATTEMPTS requests. A substitute gets reasoning
+{"effort": "low"} where the caller sent {"enabled": false}, because some models refuse to switch it off.
+(2) Every request takes a slot in a sliding 60 s window, one window for free and one for paid models. (3) The
+free allowance is gone after a per-day 429 or when GET {upstream}/key reports none left: use
+GATEWAY_PAID_MODEL if set, else refuse until 00:00 UTC. (4) Book the cost of paid answers (usage.cost, else
+tokens x price) and refuse paid calls at the daily spend cap. (5) Cache good answers by sha256 of the request
+JSON minus user, stream and stream_options, always as one completion; on a hit answer in the form this caller
+asked for. (6) The time limit covers the whole answer, or the first event of a stream: providers send
+keep-alive bytes while a model hangs, so a socket timeout alone never fires. Return a reply object with status,
+headers, a body that can be iterated for live streaming or read at once, and {route, upstream_model, attempts,
+cost_usd} for the log.
+Create proxy/budget.py: daily limits per user from PROXY_BUDGETS, counted from the calls table. In proxy.py,
+refuse a user over budget before the gateway, pass streams on event by event, keep reading if the client hangs
+up, and log the assembled answer. Add GET /v1/gateway/status and GET /v1/budgets.
 ```
 
 ### P-05 · Small dashboard
 - **Goal:** one page that answers "who used the LLM, when, how much, and what was said".
 - **Delivers:** R-030, R-031, R-032, R-033, R-034
 - **Read first:** SPEC.md dashboard HTTP surface, R-030…R-034
-- **Done when:** `python3 -m unittest tests.test_dashboard`, then demo/DEMO.md steps 2–4 by eye
+- **Done when:** `python3 -m unittest discover -s tests -p test_dashboard.py`, then demo/DEMO.md steps 2–4 by eye
 
 ```text
 Create dashboard/server.py (standard library) serving dashboard/static/index.html at / and JSON at
@@ -138,7 +145,7 @@ firewall: llm-proxy-firewall copies this page and adds its own panels.
 - **Goal:** a clone shows real-looking traffic with no key, and a key produces fresh traffic.
 - **Delivers:** R-040, R-041, R-042, R-043, R-044
 - **Read first:** SPEC.md demo data, GOAL.md success criteria 1 and 3
-- **Done when:** `python3 -m unittest tests.test_demo`, `python3 dashboard/server.py --demo`
+- **Done when:** `python3 -m unittest discover -s tests -p test_demo.py`, `python3 dashboard/server.py --demo`
 
 ```text
 Create a made-up company in demo/company.json (Brightleaf Software: people maya/engineering,
@@ -146,8 +153,8 @@ omar/support, lena/sales, raj/ops; orders, tickets, policies, leads, prices, rep
 metrics, incidents). demo/agents.py: four agents (dev-assistant, support-bot, sales-assistant,
 ops-helper), each working for one person, each with 2-3 OpenAI function tools that only read
 company.json and always return JSON. demo/scenarios.json: 16 tasks, some with follow-up messages.
-demo/team.py runs each scenario as one session through the proxy using client/ (OpenAI SDK with the
-identity headers), executing tool calls until the agent answers (max 4 LLM calls per message), with
+demo/team.py runs each scenario as one session through the proxy using demo/client.py (standard
+library, sends the identity headers), executing tool calls until the agent answers (max 4 LLM calls per message), with
 --pace seconds between LLM calls. demo/fake_llm.py: an OpenAI-compatible offline server that calls the
 tool whose name/description best matches the user's words (filling parameters with id-like tokens from
 the message), then answers by quoting the tool result; usage = chars/4. demo/run.py --offline starts the
@@ -187,4 +194,16 @@ demo on the free model through the live proxy (demo/run.py --live --pace 4, thre
 demo.db anchored on the recording day, and update every number that quotes it (README, DEMO.md,
 explainer, readme-flow.svg rows). Explainer: add a gateway scene. Video: explainers/video (Remotion),
 about a minute, every value copied from demo.db into src/real.ts, real dashboard screenshot.
+```
+
+### P-09 · Refresh (2026-12-23)
+- **Goal:** never pay by accident, stream for real, budgets per user, nothing to install, a shorter README.
+- **Delivers:** R-015, R-016, R-021…R-026, R-035, R-100, D-018…D-022
+- **Done when:** all tests, `prax_check --level silver`, one live streamed call on a free model
+
+```text
+Rewrite the gateway around one ordered list of free models (P-04 now describes the result). Stream answers
+through and log each as one completion. Add budgets per user and show them in the dashboard's users table.
+Replace the demo's OpenAI SDK with a small standard-library client. Rewrite the README so that the first
+screen says what it does and the diagram is complete in its first frame.
 ```
