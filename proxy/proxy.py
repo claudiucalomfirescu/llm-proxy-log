@@ -1,7 +1,7 @@
 """llm-proxy-log: a proxy between AI agents and an OpenAI-compatible LLM API that records every call.
 
 The agent changes only its base URL (and may send a dummy key); this process alone holds the real key.
-Each request is forwarded, the answer returned unchanged, and one row written to a SQLite log saying who
+Each request is forwarded, the answer returned unchanged (streamed ones as they arrive), and one row written to a SQLite log saying who
 asked (user, department, agent, session), what was sent, what came back, how long it took and how many
 tokens it used.
 
@@ -13,8 +13,9 @@ Configuration (environment variables):
   PROXY_HOST/PORT     where to listen         (default: 127.0.0.1:8080)
   PROXY_LOGGING       on|off                  (default: on; off = pure pass-through, nothing recorded)
   PROXY_LOG_DB        SQLite file for the log (default: logs/proxy.db)
-  PROXY_GATEWAY       on|off                  (default: on = rate limit, backoff, fallback model, spend cap
-                                               and replay cache for chat completions. See gateway.py)
+  PROXY_GATEWAY       on|off                  (default: on = free-model list, rate limit, spend cap and replay
+                                               cache for chat completions. See gateway.py)
+  PROXY_BUDGETS       JSON file with daily limits per user (default: none. See budget.py)
 
 Who is calling (request headers, all optional, all removed before forwarding; see blueprint/SPEC.md):
   X-Agent-User   the person or persona the agent works for  -> calls.user (else key:<8 hex>, else anonymous)
@@ -23,19 +24,21 @@ Who is calling (request headers, all optional, all removed before forwarding; se
   X-Session-Id   one conversation / task                    -> calls.session (else derived from the first message)
   X-Agent-<Any>  free labels                                -> calls.labels {"<any>": value}
   Authorization  the client's own key is never forwarded; its sha256 prefix -> calls.key_id
-GET /healthz answers itself (not forwarded, not logged). GET /v1/gateway/status shows budget and limiter state.
+Answered by the proxy itself, not forwarded and not logged: GET /healthz, GET /v1/gateway/status (models,
+free allowance, spend, limiter) and GET /v1/budgets (today's use and limits per user).
 """
 import hashlib
 import json
 import os
+import posixpath
 import re
 import sys
 import time
-import urllib.error
-import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote
 
-from gateway import Gateway
+from budget import Budgets
+from gateway import Gateway, Reply, refuse, send
 from logstore import LogStore
 
 ON = ("on", "1", "true", "yes")
@@ -47,13 +50,14 @@ LOGGING = os.environ.get("PROXY_LOGGING", "on").lower() in ON
 LOG_DB = os.environ.get("PROXY_LOG_DB", "logs/proxy.db")
 GATEWAY = Gateway(UPSTREAM, REAL_KEY) if os.environ.get("PROXY_GATEWAY", "on").lower() in ON else None
 STORE = LogStore(LOG_DB)
+BUDGETS = Budgets(os.environ.get("PROXY_BUDGETS"), STORE)
 
 # Identity headers with their own column; every other X-Agent-* header becomes a label.
 IDENTITY = {"x-agent-id": "agent", "x-agent-user": "user", "x-agent-dept": "dept", "x-session-id": "session"}
 # Headers that describe one hop only, or that the agent's own key/transport must not leak upstream.
 SKIP_REQUEST = {"host", "authorization", "content-length", "connection", "accept-encoding", "transfer-encoding",
-                "x-session-id"}
-SKIP_RESPONSE = {"content-length", "content-encoding", "transfer-encoding", "connection"}
+                "x-session-id", "x-api-key"}
+SKIP_RESPONSE = {"content-length", "content-encoding", "transfer-encoding", "connection", "date", "server", "set-cookie"}
 
 
 def _redact(text):
@@ -67,11 +71,13 @@ def _text(raw):
     return _redact(raw.decode("utf-8", "replace")) if raw else ""
 
 
-def _json(text):
+def _object(text):
+    """The text as a JSON object; {} if it is anything else."""
     try:
-        return json.loads(text)
+        value = json.loads(text)
     except ValueError:
-        return None
+        return {}
+    return value if isinstance(value, dict) else {}
 
 
 def identity(headers, req=None):
@@ -90,8 +96,7 @@ def identity(headers, req=None):
     out["user"] = out["user"] or (f"key:{out['key_id']}" if key else "anonymous")
     out["agent"] = out["agent"] or out["user"]
     if not out["session"]:
-        msgs = (req or {}).get("messages") if isinstance(req, dict) else None
-        first = next((m.get("content") for m in msgs or [] if isinstance(m, dict) and m.get("role") == "user"), None)
+        first = next((m.get("content") for m in (req or {}).get("messages") or [] if isinstance(m, dict) and m.get("role") == "user"), None)
         if first is not None:
             seed = out["agent"] + "\0" + json.dumps(first, sort_keys=True)
             out["session"] = "auto-" + hashlib.sha256(seed.encode()).hexdigest()[:12]
@@ -105,82 +110,105 @@ def log_call(started, duration_ms, who, method, path, status, req_raw, resp_raw,
     """Write one row to `calls` and return its id. Never raises: a logging failure must not touch the reply."""
     try:
         req_text, resp_text = _text(req_raw), _text(resp_raw)
-        req, resp = _json(req_text) or {}, _json(resp_text) or {}
-        if not isinstance(resp, dict):
-            resp = {}
-        choice = (resp.get("choices") or [{}])[0]
-        usage = resp.get("usage") if isinstance(resp.get("usage"), dict) else None
-        error = resp.get("error")
-        if status >= 400 and not error:
-            error = {"code": status, "message": resp_text[:500]}
-        meta = meta or {}
+        req, resp = _object(req_text), _object(resp_text)
+        usage = resp.get("usage") if isinstance(resp.get("usage"), dict) else {}
+        error = resp.get("error") or ({"code": status, "message": resp_text[:500]} if status >= 400 else None)
         return STORE.insert("calls", {
-            "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(started)) + "Z", "duration_ms": duration_ms,
-            "agent": who["agent"], "session": who["session"], "user": who["user"], "dept": who["dept"],
-            "key_id": who["key_id"], "labels": json.dumps(who["labels"]) if who["labels"] else None,
-            "method": method, "path": path, "status": status,
-            "model": req.get("model") if isinstance(req, dict) else None, "finish_reason": choice.get("finish_reason"),
-            "usage": json.dumps(usage) if usage else None,
-            "prompt_tokens": (usage or {}).get("prompt_tokens"), "completion_tokens": (usage or {}).get("completion_tokens"),
-            "total_tokens": (usage or {}).get("total_tokens"),
-            "error": json.dumps(error) if error else None, "request": req_text, "response": resp_text,
-            "route": meta.get("route"), "upstream_model": meta.get("upstream_model"), "attempts": meta.get("attempts"),
-            "cost_usd": meta.get("cost_usd"), "firewall_level": meta.get("firewall_level")})
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)), "duration_ms": duration_ms,
+            **{k: who[k] for k in ("agent", "session", "user", "dept", "key_id", "labels")},
+            "method": method, "path": path, "status": status, "model": req.get("model"),
+            "finish_reason": (resp.get("choices") or [{}])[0].get("finish_reason"), "usage": usage or None,
+            **{k: usage.get(k) for k in ("prompt_tokens", "completion_tokens", "total_tokens")},
+            "error": error, "request": req_text, "response": resp_text,
+            **{k: (meta or {}).get(k) for k in ("route", "upstream_model", "attempts", "cost_usd", "firewall_level")}})
     except Exception as e:  # noqa: BLE001
         print(f"log write failed: {type(e).__name__}", file=sys.stderr, flush=True)
         return None
 
 
-def _upstream(method, path, body, headers):
-    req = urllib.request.Request(UPSTREAM + path, data=body or None, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=300) as r:
-            return r.status, r.getheaders(), r.read()
-    except urllib.error.HTTPError as e:  # provider errors are passed back as they are
-        return e.code, e.headers.items(), e.read()
-    except OSError as e:
-        data = ('{"error": {"code": 502, "message": "proxy could not reach provider: %s"}}'
-                % type(e).__name__).encode()
-        return 502, [("Content-Type", "application/json")], data
+def endpoint(path):
+    """The plain endpoint a request is for: /v1//chat/completions/?x=1 -> /chat/completions. The gateway's rules
+    hang on this, so spelling the same address differently must not get around them."""
+    plain = posixpath.normpath("/" + unquote(path.partition("?")[0]).lstrip("/"))
+    return re.sub(r"^/v1(?=/)", "", plain)
+
+
+def today():
+    return time.strftime("%Y-%m-%d", time.gmtime())
+
+
+OWN_PAGES = {
+    "/healthz": lambda: {"ok": True, "logging": LOGGING, "gateway": bool(GATEWAY)},
+    "/gateway/status": lambda: GATEWAY.status() if GATEWAY else {"gateway": "off"},
+    "/budgets": lambda: BUDGETS.status(today()),
+}
 
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def _forward(self):
-        path = self.path[3:] if self.path.startswith("/v1") else self.path
-        if self.command == "GET" and self.path.rstrip("/") == "/healthz":  # the proxy's own; not forwarded, not logged
-            return self._json_reply(200, {"ok": True, "logging": LOGGING, "gateway": bool(GATEWAY)})
-        if GATEWAY and self.command == "GET" and path.rstrip("/") == "/gateway/status":
-            return self._json_reply(200, GATEWAY.status())
+        route = endpoint(self.path)
+        if self.command == "GET" and route in OWN_PAGES:
+            return self._reply_json(OWN_PAGES[route]())
+        started = time.time()
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        who = identity(self.headers, _object(body.decode("utf-8", "replace")))
+        reply = self._answer(route, body, who)
+        if reply.streaming:
+            self._stream(reply)
+        else:
+            reply.read()
+        if LOGGING:   # a stream is logged once it has ended, anything else before the client gets it
+            log_call(started, int((time.time() - started) * 1000), who, self.command, self.path, reply.status,
+                     body, reply.data, reply.meta)
+        if not reply.streaming:
+            self._reply(reply)
+
+    def _answer(self, route, body, who):
+        """The provider's Reply to this request, or our own refusal."""
         headers = {k: v for k, v in self.headers.items()
                    if k.lower() not in SKIP_REQUEST and not k.lower().startswith("x-agent-")}
         headers["Authorization"] = f"Bearer {REAL_KEY}"
-        started = time.time()
-        meta = {}
-        if GATEWAY and self.command == "POST" and path.rstrip("/") == "/chat/completions":
-            status, resp_headers, data, meta = GATEWAY.chat(path, body, headers)
-        else:
-            status, resp_headers, data = _upstream(self.command, path, body, headers)
-        if LOGGING:
-            log_call(started, int((time.time() - started) * 1000), identity(self.headers, _json(body.decode("utf-8", "replace"))),
-                     self.command, self.path, status, body, data, meta)
-        self._reply(status, resp_headers, data)
+        path = re.sub(r"^/v1(?=/)", "", self.path)
+        if self.command != "POST" or route != "/chat/completions":
+            return send(self.command, UPSTREAM + path, body, headers)
+        if over := BUDGETS.exceeded(who["user"], today()):
+            reply = refuse(429, over, "user_budget")
+            reply.meta = {"route": "refused"}
+            return reply
+        return GATEWAY.chat(path, body, headers) if GATEWAY else send("POST", UPSTREAM + path, body, headers)
 
-    def _json_reply(self, status, obj):
-        self._reply(status, [("Content-Type", "application/json")], json.dumps(obj, indent=1).encode())
+    def _reply_json(self, obj):
+        self._reply(Reply(200, [("Content-Type", "application/json")], json.dumps(obj, indent=1).encode()))
 
-    def _reply(self, status, resp_headers, data):
-        self.send_response(status)
-        for k, v in resp_headers:
-            if k.lower() not in SKIP_RESPONSE:
-                self.send_header(k, v)
-        self.send_header("Content-Length", str(len(data)))
+    def _head(self, reply, *extra):
+        self.send_response(reply.status)
+        for k, v in [(k, v) for k, v in reply.headers if k.lower() not in SKIP_RESPONSE] + list(extra):
+            self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(data)
 
-    do_GET = do_POST = _forward
+    def _reply(self, reply):
+        self._head(reply, ("Content-Length", str(len(reply.data))))
+        self.wfile.write(reply.data)
+
+    def _stream(self, reply):
+        """Pass a stream on event by event. Its length is unknown, so the closing connection marks its end.
+        If the client hangs up, still read the answer to its end: the log row and the cost stay complete."""
+        self.close_connection = True
+        connected = True
+        try:
+            self._head(reply, ("Connection", "close"))
+        except OSError:
+            connected = False
+        for event in reply:
+            try:
+                if connected:
+                    self.wfile.write(event)
+            except OSError:
+                connected = False
+
+    do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = _forward
 
     def log_message(self, *args):  # the log is the database, not stderr
         pass
@@ -193,6 +221,8 @@ def serve():
 
 
 if __name__ == "__main__":
+    if BUDGETS.limits and not LOGGING:
+        sys.exit("PROXY_BUDGETS needs PROXY_LOGGING=on: usage is counted from the log.")
     if not REAL_KEY:
         sys.exit("Set OPENROUTER_API_KEY for the proxy (any value works against the offline demo LLM).")
     serve()

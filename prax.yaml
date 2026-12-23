@@ -9,13 +9,13 @@ components:
   - {id: C-02, name: logstore, path: proxy/logstore.py}
   - {id: C-03, name: gateway, path: proxy/gateway.py}
   - {id: C-04, name: dashboard, path: dashboard/}
-  - {id: C-05, name: client helper, path: client/}
+  - {id: C-05, name: client helper, path: demo/client.py}
   - {id: C-06, name: demo team, path: demo/}
 contracts:
   provides: ["K-log-schema@1", "K-agent-headers@1"]
   depends_on: ["K-openai-chat@1"]
 run:
-  install: "pip install -r requirements.txt   # only the demo agents need it"
+  install: "nothing: Python 3.10+ standard library only"
   demo: "python3 dashboard/server.py --demo"
   offline: "python3 demo/run.py --offline && python3 dashboard/server.py"
   live: "OPENROUTER_API_KEY=... python3 demo/run.py --live"

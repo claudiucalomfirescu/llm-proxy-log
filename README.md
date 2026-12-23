@@ -42,7 +42,6 @@ Python 3.10+, no packages needed for the proxy and dashboard.
 
 Generate fresh traffic offline (a local fake LLM stands in for the provider):
 ```bash
-pip install -r requirements.txt           # openai, only for the demo agents
 python3 demo/run.py --offline
 python3 dashboard/server.py               # reads logs/proxy.db
 ```
@@ -71,9 +70,9 @@ flowchart LR
   DB --> C[llm-session-console]
 ```
 - The proxy reads the identity headers, strips them and the client key, adds the real key, forwards.
-- The **gateway** waits for a rate-limit slot, retries 429/5xx, falls back to a cheap paid model when
-  the free daily cap is used up, stops at a spend cap (counting only what this proxy run spent), and
-  caches answers for replay.
+- The **gateway** waits for a rate-limit slot, tries an ordered list of free models until one answers,
+  never pays unless you name a paid model, stops at a daily spend cap, and caches answers for replay.
+- Streamed answers pass through as they arrive and are logged as one complete answer.
 - One row per call in `calls` (schema: [SPEC.md](blueprint/SPEC.md), K-log-schema@1); secrets redacted.
 - The dashboard opens the file read-only. So can any other tool: the schema is a versioned contract.
   `python3 proxy/view_log.py` prints the same sessions in a terminal; `GET /v1/gateway/status` shows

@@ -15,6 +15,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STREAM_PAUSE = 0.5
 REAL_KEY = "sk-real-provider-key-0123456789"
 
 
@@ -43,9 +44,26 @@ class Upstream(BaseHTTPRequestHandler):
         if Upstream.script:
             return self._send(*Upstream.script.pop(0))
         req = json.loads(body)
+        if req.get("stream"):
+            return self._stream(req)
         self._send(200, {"id": "gen-1", "object": "chat.completion", "model": req.get("model"),
                          "choices": [{"index": 0, "message": {"role": "assistant", "content": "pong"}, "finish_reason": "stop"}],
                          "usage": {"prompt_tokens": 11, "completion_tokens": 3, "total_tokens": 14}})
+
+    def _stream(self, req):
+        """Three events with a pause before the last, so a test can see whether they arrive as they are sent."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        for delta, finish, pause in (({"role": "assistant", "content": "po"}, None, 0), ({"content": "ng"}, "stop", STREAM_PAUSE)):
+            time.sleep(pause)
+            chunk = {"id": "gen-1", "object": "chat.completion.chunk", "model": req["model"],
+                     "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+            if finish:
+                chunk["usage"] = {"prompt_tokens": 11, "completion_tokens": 3, "total_tokens": 14, "cost": 0.002}
+            self.wfile.write(b"data: " + json.dumps(chunk).encode() + b"\n\n")
+            self.wfile.flush()
+        self.wfile.write(b"data: [DONE]\n\n")
 
     def do_GET(self):
         Upstream.seen.append(("GET", self.path, dict(self.headers.items()), b""))
