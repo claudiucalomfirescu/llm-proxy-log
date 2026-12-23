@@ -49,8 +49,8 @@ import sse
 
 # Checked 2026-12-23: all of these answer, stream and call tools. The last one is OpenRouter's own
 # "any free model" router, so the list keeps working when a named model is retired.
-FREE_MODELS = ("nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3.5-lightning:free,particle-ai/particle-1:free,"
-               "recursive/flint-v1.1:free,openrouter/free")
+FREE_MODELS = ("nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3.5-lightning:free,recursive/flint-v1.1:free,"
+               "particle-ai/particle-1:free,openrouter/free")
 CACHE_IGNORED = {"user", "stream", "stream_options"}   # request fields that do not change the answer
 JSON_HEADERS = [("Content-Type", "application/json")]
 SSE_HEADERS = [("Content-Type", "text/event-stream")]

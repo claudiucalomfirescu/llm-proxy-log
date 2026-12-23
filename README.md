@@ -63,9 +63,12 @@ sqlite3 logs/proxy.db "SELECT user, COUNT(*), SUM(total_tokens), SUM(cost_usd) F
 ### Choose the models, and whether to pay
 
 ```bash
-export GATEWAY_FREE_MODELS="nvidia/nemotron-3.5-super-vl:free,openrouter/free"   # tried in this order
-export GATEWAY_PAID_MODEL="z-ai/glm-5.3-flash"   # only after the free daily allowance is used up; default: none
-export GATEWAY_SPEND_CAP_USD=1                   # most that paid calls may cost per day
+# tried in this order
+export GATEWAY_FREE_MODELS="nvidia/nemotron-3.5-super-vl:free,openrouter/free"
+# used only once the free daily allowance is gone (default: none)
+export GATEWAY_PAID_MODEL="z-ai/glm-5.3-flash"
+# most that paid calls may cost per day
+export GATEWAY_SPEND_CAP_USD=1
 ```
 
 The model your agent asks for is always tried first. If it is a paid one, the agent gets it, up to the spend cap.
