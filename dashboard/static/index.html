@@ -142,13 +142,14 @@ function renderChart(rows) {
   const count = {}; let max = 1;
   for (const c of rows) { const k = c.ts.slice(0, 10) + "|" + (c.user || "anonymous"); count[k] = (count[k] || 0) + 1; }
   for (const d of days) max = Math.max(max, users.reduce((a, u) => a + (count[d + "|" + u] || 0), 0));
+  const tick = Math.ceil(max / 4), top = tick * 4;   // four grid lines at whole numbers
   const W = 640, H = 200, L = 34, B = 24, bw = Math.min(48, (W - L) / days.length * 0.7), step = (W - L) / days.length;
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Calls per day by user">`;
-  for (let i = 0; i <= 4; i++) { const v = Math.round(max * i / 4), y = H - B - (H - B - 8) * i / 4;
+  for (let i = 0; i <= 4; i++) { const v = tick * i, y = H - B - (H - B - 8) * i / 4;
     svg += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${v}</text>`; }
   days.forEach((d, i) => {
     let y = H - B; const x = L + i * step + (step - bw) / 2;
-    for (const u of users) { const n = count[d + "|" + u] || 0; if (!n) continue; const h = (H - B - 8) * n / max; y -= h;
+    for (const u of users) { const n = count[d + "|" + u] || 0; if (!n) continue; const h = (H - B - 8) * n / top; y -= h;
       svg += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${colors[u]}"><title>${esc(u)} · ${d}: ${n} calls</title></rect>`; }
     if (days.length <= 16 || i % Math.ceil(days.length / 16) === 0) svg += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${d.slice(5)}</text>`;
   });

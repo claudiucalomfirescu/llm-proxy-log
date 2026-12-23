@@ -47,7 +47,7 @@ What the gateway does with a failed attempt (`gateway.verdict`):
 |---|---|---|---|
 | proxy | `python3 proxy/proxy.py` | :8080, writes `logs/proxy.db`, `logs/gateway.db` | `OPENROUTER_API_KEY`, `UPSTREAM_BASE_URL`, `PROXY_*`, `GATEWAY_*` |
 | dashboard | `python3 dashboard/server.py [--demo]` | :8091, reads `logs/proxy.db` or `demo/data/demo.db` | `PROXY_LOG_DB`, `DASHBOARD_*` |
-| fake LLM (offline) | started by `demo/run.py --offline` | :8099 | `FAKE_LLM_*` |
+| fake LLM (offline) | started by `demo/run.py --offline` | a free port | `FAKE_LLM_*` |
 | demo team | `python3 demo/team.py` or `demo/run.py` | client of :8080 | `LLM_BASE_URL`, `LLM_MODEL` |
 
 ## Data model
